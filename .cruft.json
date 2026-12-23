@@ -1,0 +1,22 @@
+{
+  "template": "https://github.com/cledouarec/template-python",
+  "commit": "1a7aa78cc95b5b46baf971fc73449305f6e2abf7",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "project_name": "Rate My Project",
+      "project_slug": "rate-my-project",
+      "package_name": "rate_my_project",
+      "project_description": "Swiss knife tool for analyzing project efficiency",
+      "author_name": "Christophe Le Douarec",
+      "author_email": "ledouarec@gmail.com",
+      "github_username": "cledouarec",
+      "python_version": "3.11",
+      "python_latest_version": "3.15",
+      "cli": "yes",
+      "_template": "https://github.com/cledouarec/template-python",
+      "_commit": "1a7aa78cc95b5b46baf971fc73449305f6e2abf7"
+    }
+  },
+  "directory": null
+}
