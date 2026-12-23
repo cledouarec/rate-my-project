@@ -63,32 +63,29 @@ pip install rate-my-project
 
 ### From sources
 
-All the project is managed with **Poetry**. To install it, please visit the
-[official page](https://python-poetry.org/docs/#installation) and follow these
-instructions :
+The project is managed with [uv](https://docs.astral.sh/uv/). To install the
+command line from a clone of the repository:
 ```shell
-poetry shell
-poetry install --without dev
+uv tool install .
 ```
 
-For the developers, it is useful to install extra tools like :
-* [commitizen](https://commitizen-tools.github.io/commitizen/)
-* [pre-commit](https://pre-commit.com)
-* [pytest](http://docs.pytest.org)
-* [ruff](https://docs.astral.sh/ruff/)
-
-These tools can be installed with the following command :
+For the developers, the development tools
+([pre-commit](https://pre-commit.com), [pytest](http://docs.pytest.org),
+[ruff](https://docs.astral.sh/ruff/) and
+[commitizen](https://commitizen-tools.github.io/commitizen/) through
+pre-commit) are installed with:
 ```shell
-poetry install
+uv sync
 ```
-The Git hooks can be installed with :
+The Git hooks can be installed with:
 ```shell
-poetry run pre-commit install
+uv run pre-commit install
 ```
-The hooks can be run manually at any time :
+The hooks can be run manually at any time:
 ```shell
-poetry run pre-commit run --all-file
+uv run pre-commit run --all-files
 ```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development set up.
 
 ## Usage
 
