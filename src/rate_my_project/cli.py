@@ -1,8 +1,5 @@
-#! python3
-
-"""
-Manage command line interface.
-"""
+# Copyright 2023-2026 Christophe Le Douarec
+"""Manage command line interface."""
 
 import logging
 import sys
@@ -17,15 +14,9 @@ from .report import generate_all_reports
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.option("-v", "--verbose", is_flag=True, help="Enables verbose mode.")
-def cli(verbose: bool = False) -> None:
-    """
-    Swiss knife for measuring project efficiency.
-    """
-    # Create logger
-    if verbose:
-        log_level = logging.DEBUG
-    else:
-        log_level = logging.INFO
+def cli(*, verbose: bool = False) -> None:
+    """Swiss knife for measuring project efficiency."""
+    log_level = logging.DEBUG if verbose else logging.INFO
 
     # Create logger
     logging.basicConfig(
@@ -37,10 +28,8 @@ def cli(verbose: bool = False) -> None:
 
 @cli.command()
 @click.argument("config", type=click.Path(exists=True))
-def report(config) -> None:
-    """
-    Generate report from CONFIG file.
-    """
+def report(config: str) -> None:
+    """Generate report from CONFIG file."""
     # Get configuration from JSON/YAML file
     try:
         global_config = load_global_config(config)
@@ -53,10 +42,8 @@ def report(config) -> None:
 
 @cli.command()
 @click.argument("config", type=click.Path(exists=True))
-def explore(config) -> None:
-    """
-    Explore efficiency metrics with web interface from CONFIG file.
-    """
+def explore(config: str) -> None:
+    """Explore efficiency metrics with web interface from CONFIG file."""
     # Get configuration from JSON/YAML file
     try:
         global_config = load_global_config(config)

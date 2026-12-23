@@ -1,7 +1,6 @@
-#! python3
+# Copyright 2023-2026 Christophe Le Douarec
+"""Module to analyze project efficiency."""
 
-"""
-Module to analyze project efficiency.
-"""
+from typing import Final
 
-__version__ = "1.2.0"
+__version__: Final[str] = "1.2.0"
