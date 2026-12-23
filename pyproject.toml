@@ -15,6 +15,7 @@ classifiers = [
     "Topic :: Utilities",
 ]
 include = ["CHANGELOG.md"]
+packages = [{ include = "rate_my_project", from = "src" }]
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -52,7 +53,7 @@ build-backend = "poetry.core.masonry.api"
 name = "cz_conventional_commits"
 version = "1.2.0"
 version_files = [
-    "rate_my_project/__init__.py:__version__",
+    "src/rate_my_project/__init__.py:__version__",
     "pyproject.toml:^version"
 ]
 style = [
