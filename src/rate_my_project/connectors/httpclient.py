@@ -1,57 +1,68 @@
-#! python3
-
-"""
-Client to communicate with Http.
-"""
+# Copyright 2023-2026 Christophe Le Douarec
+"""Client to communicate with Http."""
 
 import logging
-from typing import Any, Optional
+from typing import Self, TypeAlias
 
 from aiohttp import BasicAuth, ClientSession, TCPConnector
 
 #: Create logger for this file.
 logger = logging.getLogger()
 
+#: JSON value as decoded from a response body.
+JsonValue: TypeAlias = (
+    dict[str, "JsonValue"]
+    | list["JsonValue"]
+    | str
+    | int
+    | float
+    | bool
+    | None
+)
+
 
 class HttpClient:
-    """
-    This class is used to interfacing Http server.
-    """
+    """This class is used to interfacing Http server."""
 
     def __init__(
         self,
         http_url: str,
-        auth: Optional[BasicAuth] = None,
-        headers: Optional[dict] = None,
-    ):
-        """
-        Constructs the Http client.
+        auth: BasicAuth | None = None,
+        headers: dict | None = None,
+    ) -> None:
+        """Constructs the Http client.
 
-        :param http_url: URL to connect to Http server.
-        :param auth: Authentication to connect to server.
-        :param headers: Headers used for all sessions.
-        :raises Exception: If URL is empty.
+        Args:
+            http_url: URL to connect to Http server.
+            auth: Authentication to connect to server.
+            headers: Headers used for all sessions.
+
+        Raises:
+            ValueError: If URL is empty.
         """
         logger.debug("Create Http client")
 
         if not http_url:
-            raise ValueError("Http URL is invalid")
+            msg = "Http URL is invalid"
+            raise ValueError(msg)
         self._url: str = http_url
 
         #: Server authentication
-        self._auth: Optional[BasicAuth] = auth
+        self._auth: BasicAuth | None = auth
 
         #: Headers for all session
-        self._headers: Optional[dict] = headers
+        self._headers: dict | None = headers
 
         #: HTTP session
-        self._session: Optional[ClientSession] = None
+        self._session: ClientSession | None = None
 
         logger.debug("Http client created")
 
-    async def __aenter__(self):
-        """
-        Create Http session to send multiple requests.
+    async def __aenter__(self) -> Self:
+        """Create Http session to send multiple requests.
+
+        Returns:
+            The client itself, with an open session.
         """
         self._session = ClientSession(
             auth=self._auth,
@@ -61,21 +72,26 @@ class HttpClient:
         )
         return self
 
-    async def __aexit__(self, *err):
-        """
-        Close Http session.
-        """
+    async def __aexit__(self, *err: object) -> None:
+        """Close Http session."""
         await self._session.close()
         self._session = None
 
-    async def get(self, suffix_url: str, headers: dict, query: Any = None):
-        """
-        Send a GET request.
+    async def get(
+        self,
+        suffix_url: str,
+        headers: dict,
+        query: object = None,
+    ) -> JsonValue:
+        """Send a GET request.
 
-        :param suffix_url: Last part of the URL contains the request.
-        :param headers: Header for the request.
-        :param query: Query of the request.
-        :return: Response.
+        Args:
+            suffix_url: Last part of the URL contains the request.
+            headers: Header for the request.
+            query: Query of the request.
+
+        Returns:
+            Response.
         """
         if self._session:
             async with self._session.get(
@@ -85,34 +101,38 @@ class HttpClient:
             ) as response:
                 return await response.json()
         else:
-            async with ClientSession(
-                auth=self._auth,
-                headers=self._headers,
-                raise_for_status=True,
-                connector=TCPConnector(limit=50),
-            ) as session:
-                async with session.get(
+            async with (
+                ClientSession(
+                    auth=self._auth,
+                    headers=self._headers,
+                    raise_for_status=True,
+                    connector=TCPConnector(limit=50),
+                ) as session,
+                session.get(
                     url=self._url + suffix_url,
                     headers=headers,
                     params=query,
-                ) as response:
-                    return await response.json()
+                ) as response,
+            ):
+                return await response.json()
 
     async def post(
         self,
         suffix_url: str,
         headers: dict,
-        json: Any = None,
-        data: Any = None,
-    ):
-        """
-        Send a POST request.
+        json: JsonValue = None,
+        data: object = None,
+    ) -> JsonValue:
+        """Send a POST request.
 
-        :param suffix_url: Last part of the URL contains the request.
-        :param headers: Header for the request.
-        :param json: JSON payload of the request.
-        :param data: Payload of the request.
-        :return: Response.
+        Args:
+            suffix_url: Last part of the URL contains the request.
+            headers: Header for the request.
+            json: JSON payload of the request.
+            data: Payload of the request.
+
+        Returns:
+            Response.
         """
         if self._session:
             async with self._session.post(
@@ -123,35 +143,39 @@ class HttpClient:
             ) as response:
                 return await response.json()
         else:
-            async with ClientSession(
-                auth=self._auth,
-                headers=self._headers,
-                raise_for_status=True,
-                connector=TCPConnector(limit=50),
-            ) as session:
-                async with session.post(
+            async with (
+                ClientSession(
+                    auth=self._auth,
+                    headers=self._headers,
+                    raise_for_status=True,
+                    connector=TCPConnector(limit=50),
+                ) as session,
+                session.post(
                     url=self._url + suffix_url,
                     data=data,
                     json=json,
                     headers=headers,
-                ) as response:
-                    return await response.json()
+                ) as response,
+            ):
+                return await response.json()
 
     async def put(
         self,
         suffix_url: str,
         headers: dict,
-        json: Any = None,
-        data: Any = None,
-    ):
-        """
-        Send a PUT request.
+        json: JsonValue = None,
+        data: object = None,
+    ) -> JsonValue:
+        """Send a PUT request.
 
-        :param suffix_url: Last part of the URL contains the request.
-        :param headers: Header for the request.
-        :param json: JSON payload of the request.
-        :param data: Payload of the request.
-        :return: Response.
+        Args:
+            suffix_url: Last part of the URL contains the request.
+            headers: Header for the request.
+            json: JSON payload of the request.
+            data: Payload of the request.
+
+        Returns:
+            Response.
         """
         if self._session:
             async with self._session.put(
@@ -162,16 +186,18 @@ class HttpClient:
             ) as response:
                 return await response.json()
         else:
-            async with ClientSession(
-                auth=self._auth,
-                headers=self._headers,
-                raise_for_status=True,
-                connector=TCPConnector(limit=50),
-            ) as session:
-                async with session.put(
+            async with (
+                ClientSession(
+                    auth=self._auth,
+                    headers=self._headers,
+                    raise_for_status=True,
+                    connector=TCPConnector(limit=50),
+                ) as session,
+                session.put(
                     url=self._url + suffix_url,
                     data=data,
                     json=json,
                     headers=headers,
-                ) as response:
-                    return await response.json()
+                ) as response,
+            ):
+                return await response.json()
