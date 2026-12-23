@@ -1,21 +1,16 @@
-#! python3
-
-"""
-Web dashboard to explore metrics.
-"""
+# Copyright 2023-2026 Christophe Le Douarec
+"""Web dashboard to explore metrics."""
 
 import asyncio
 
-from dash import dcc, Dash, DiskcacheManager, html, Input, Output, State
-from dash.exceptions import PreventUpdate
 import dash_bootstrap_components as dbc
-from dash_bootstrap_templates import load_figure_template
 import diskcache
-
-# from werkzeug.middleware.profiler import ProfilerMiddleware
+from dash import Dash, DiskcacheManager, Input, Output, State, dcc, html
+from dash.exceptions import PreventUpdate
+from dash_bootstrap_templates import load_figure_template
 
 from .config import GlobalConfig
-from .metric import Metrics, MetricData
+from .metric import MetricData, Metrics
 from .utils import fetch_tickets_information
 
 # local cache to store query results
@@ -25,8 +20,10 @@ CONFIG: GlobalConfig
 
 
 def create_application_layout() -> html.Div:
-    """
-    Create layout of dashboard application dashboard.
+    """Create layout of dashboard application dashboard.
+
+    Returns:
+        Layout of the dashboard.
     """
     navbar = dbc.NavbarSimple(
         children=[],
@@ -54,9 +51,11 @@ def create_application_layout() -> html.Div:
                                 type="valid",
                             ),
                             dbc.FormFeedback(
-                                "", id="jql_error", type="invalid"
+                                "",
+                                id="jql_error",
+                                type="invalid",
                             ),
-                        ]
+                        ],
                     ),
                     dbc.Col(
                         dbc.Button("Run Analysis", id="run_button"),
@@ -80,8 +79,10 @@ def create_application_layout() -> html.Div:
 
 
 def create_application() -> Dash:
-    """
-    Create dashboard application and define the layout of the dashboard.
+    """Create dashboard application and define the layout of the dashboard.
+
+    Returns:
+        Dashboard application.
     """
     app = Dash(
         external_stylesheets=[dbc.themes.COSMO],
@@ -97,15 +98,18 @@ application = create_application()
 
 @cache.memoize(typed=True, expire=60)
 def fetch_data_for_metric_from_jql(jql: str) -> MetricData:
-    """
-    Fetch the tickets from `JQL` query and create data used by metric.
+    """Fetch the tickets from `JQL` query and create data used by metric.
+
     The data is cached during 60s to avoid too many requests to the server.
 
-    :param jql: JQL query.
-    :return: Data for metric.
+    Args:
+        jql: JQL query.
+
+    Returns:
+        Data for metric.
     """
     jira_information = asyncio.run(
-        fetch_tickets_information(CONFIG.jira_client(), jql)
+        fetch_tickets_information(CONFIG.jira_client(), jql),
     )
     return MetricData.from_tickets_and_changelogs(
         CONFIG.config.fields.dict(),
@@ -119,10 +123,23 @@ def fetch_data_for_metric_from_jql(jql: str) -> MetricData:
     state=State("run_button", "n_clicks"),
     output=Output("run_button", "n_clicks"),
 )
-def on_jql_input_entered(jql, run_button_clicks):
-    """
-    When the JQL is validated with enter, it runs the analysis by simulating a
-    click on the run button.
+def on_jql_input_entered(
+    jql: int | None,
+    run_button_clicks: int | None,
+) -> int:
+    """Run the analysis when the JQL is validated with enter.
+
+    It simulates a click on the run button.
+
+    Args:
+        jql: Number of times enter was pressed in the JQL input.
+        run_button_clicks: Number of clicks on the run button.
+
+    Returns:
+        New number of clicks on the run button.
+
+    Raises:
+        PreventUpdate: If enter was never pressed.
     """
     if not jql:
         raise PreventUpdate
@@ -141,10 +158,20 @@ def on_jql_input_entered(jql, run_button_clicks):
         (Output("run_button", "disabled"), True, False),
     ],
 )
-def on_run_button_clicked(_, jql):
-    """
-    Execute the analysis when the run button is clicked by fetching the tickets
-    from JQL query.
+def on_run_button_clicked(_: int | None, jql: str | None) -> list[dbc.Row]:
+    """Execute the analysis when the run button is clicked.
+
+    The tickets are fetched from the JQL query.
+
+    Args:
+        _: Number of clicks on the run button.
+        jql: JQL query.
+
+    Returns:
+        Dash widgets of all metrics.
+
+    Raises:
+        PreventUpdate: If the JQL query is empty.
     """
     if not jql:
         raise PreventUpdate
@@ -161,29 +188,33 @@ def on_run_button_clicked(_, jql):
         Output("jql_error", "children"),
     ],
 )
-def on_jql_input_updated(jql):
-    """
-    Validate the JQL query syntax.
+def on_jql_input_updated(jql: str | None) -> tuple[bool, bool, str]:
+    """Validate the JQL query syntax.
+
+    Args:
+        jql: JQL query.
+
+    Returns:
+        Whether the query is valid, invalid, and the error message.
     """
     if not jql:
         return False, False, ""
     try:
         asyncio.run(CONFIG.jira_client().validate_jql(jql))
-        return True, False, ""
-    except Exception as error:
+    except Exception as error:  # ruff: ignore[catch-exception-or-base-exception]
+        # Any failure is reported to the user next to the input.
         return False, True, str(error)
+    else:
+        return True, False, ""
 
 
 def start_web_application(global_config: GlobalConfig) -> None:
+    """Start dashboard server.
+
+    Args:
+        global_config: Global configuration.
     """
-    Start dashboard server.
-    """
-    global CONFIG
+    # The Dash callbacks are module-level functions reading this configuration.
+    global CONFIG  # ruff: ignore[global-statement]
     CONFIG = global_config
-    # Profiling
-    # application.server.config["PROFILE"] = True
-    # application.server.wsgi_app = ProfilerMiddleware(
-    #     application.server.wsgi_app, sort_by=("cumtime", "tottime"),
-    #     restrictions=[50]
-    # )
     application.run_server(debug=False)
