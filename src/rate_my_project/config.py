@@ -1,18 +1,14 @@
-#! python3
+# Copyright 2023-2026 Christophe Le Douarec
+"""Manage configuration file."""
 
-"""
-Manage configuration file.
-"""
-
-from dataclasses import dataclass
 import json
 import logging
 import pathlib
-from typing import List, Optional
+from dataclasses import dataclass
 
+import yaml
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-import yaml
 
 from .connectors import ConfluenceClient, JiraClient
 
@@ -21,13 +17,13 @@ logger = logging.getLogger()
 
 
 class Secrets(BaseSettings):
-    """
-    This class is used to store all secrets from environment variables.
-    """
+    """This class is used to store all secrets from environment variables."""
 
     #: Specific configuration
     model_config = SettingsConfigDict(
-        frozen=False, env_file=".env", env_file_encoding="utf-8"
+        frozen=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
     )
 
     #: Username for Jira/Confluence
@@ -37,18 +33,14 @@ class Secrets(BaseSettings):
 
 
 class ImmutableModel(BaseModel):
-    """
-    This class is used to have immutable model. It is used as base madel.
-    """
+    """This class is used to have immutable model. It is used as base madel."""
 
     #: Specific configuration
     model_config = ConfigDict(frozen=False)
 
 
 class Server(ImmutableModel):
-    """
-    This class is used to store server configuration.
-    """
+    """This class is used to store server configuration."""
 
     #: Jira URL
     jira: HttpUrl
@@ -58,9 +50,7 @@ class Server(ImmutableModel):
 
 
 class Fields(ImmutableModel):
-    """
-    This class is used to store fields configuration.
-    """
+    """This class is used to store fields configuration."""
 
     #: Project name
     sprint: str
@@ -69,37 +59,31 @@ class Fields(ImmutableModel):
 
 
 class Report(ImmutableModel):
-    """
-    This class is used to store report configuration.
-    """
+    """This class is used to store report configuration."""
 
     #: Confluence output space.
     space: str
     #: Confluence parent page.
     parent_page: str
     #: Page template to use.
-    template: Optional[str] = Field("report.jinja2")
+    template: str | None = Field("report.jinja2")
 
 
 class WorkflowState(ImmutableModel):
-    """
-    This class is used to store report configuration.
-    """
+    """This class is used to store report configuration."""
 
     #: Workflow state name.
     name: str
     #: Workflow state status to map.
-    status: List[str]
+    status: list[str]
     #: Start tag associated to this workflow state to compute lead time.
-    start: Optional[bool] = Field(False)
+    start: bool | None = Field(default=False)
     #: Stop tag associated to this workflow state to compute lead time.
-    stop: Optional[bool] = Field(False)
+    stop: bool | None = Field(default=False)
 
 
 class Project(ImmutableModel):
-    """
-    This class is used to store project configuration.
-    """
+    """This class is used to store project configuration."""
 
     #: Project name
     name: str
@@ -108,37 +92,33 @@ class Project(ImmutableModel):
     #: Report configuration.
     report: Report
     #: Workflow configuration.
-    workflow: List[WorkflowState]
+    workflow: list[WorkflowState]
 
     def workflow_to_dict(self) -> list:
-        """
-        Returns the workflow configuration in list of dictionary.
+        """Returns the workflow configuration in list of dictionary.
 
-        :return: Configuration string in JSON format.
+        Returns:
+            Configuration string in JSON format.
         """
         return [workflow.model_dump() for workflow in self.workflow]
 
 
 class Config(ImmutableModel):
-    """
-    This class is used to store main configuration excepted secrets.
-    """
+    """This class is used to store main configuration excepted secrets."""
 
     #: Server configuration.
     server: Server
     #: List of metrics
-    metrics: List[str]
+    metrics: list[str]
     #: Fields configuration
     fields: Fields
     #: List of all projects
-    projects: List[Project]
+    projects: list[Project]
 
 
 @dataclass
 class GlobalConfig:
-    """
-    Global configuration.
-    """
+    """Global configuration."""
 
     #: Secrets configuration.
     secrets: Secrets
@@ -146,24 +126,24 @@ class GlobalConfig:
     config: Config
 
     def json(self) -> str:
-        """
-        Returns the configuration in json format.
+        """Returns the configuration in json format.
 
-        :return: Configuration string in JSON format.
+        Returns:
+            Configuration string in JSON format.
         """
         return f"""
         {
             {
                 "secrets": {self.secrets.model_dump_json()},
-                "config": {self.config.model_dump_json()}
+                "config": {self.config.model_dump_json()},
             }
         }"""
 
     def confluence_client(self) -> ConfluenceClient:
-        """
-        Create and return a Jira client.
+        """Create and return a Jira client.
 
-        :return: Jira client.
+        Returns:
+            Jira client.
         """
         return ConfluenceClient(
             str(self.config.server.confluence),
@@ -172,10 +152,10 @@ class GlobalConfig:
         )
 
     def jira_client(self) -> JiraClient:
-        """
-        Create and return a Jira client.
+        """Create and return a Jira client.
 
-        :return: Jira client.
+        Returns:
+            Jira client.
         """
         return JiraClient(
             str(self.config.server.jira),
@@ -185,52 +165,75 @@ class GlobalConfig:
 
 
 def _parse_yaml_config(yaml_config_file: str) -> dict:
-    """
-    Constructs the configuration from YAML file.
+    """Constructs the configuration from YAML file.
 
-    :param yaml_config_file: YAML configuration file to parse.
-    :raises Exception: If configuration file is invalid.
+    Args:
+        yaml_config_file: YAML configuration file to parse.
+
+    Returns:
+        Configuration parsed.
+
+    Raises:
+        ValueError: If configuration file is invalid.
     """
     logger.info("Parse YAML configuration from %s", yaml_config_file)
 
     try:
-        with open(yaml_config_file, encoding="utf-8") as yaml_config:
+        with pathlib.Path(yaml_config_file).open(
+            encoding="utf-8",
+        ) as yaml_config:
             return yaml.safe_load(yaml_config)
     except yaml.YAMLError as error:
-        raise ValueError("Failed to parse YAML configuration") from error
+        msg = "Failed to parse YAML configuration"
+        raise ValueError(msg) from error
 
 
 def _parse_json_config(json_config_file: str) -> dict:
-    """
-    Constructs the configuration from JSON file.
+    """Constructs the configuration from JSON file.
 
-    :param json_config_file: JSON configuration file to parse.
-    :raises Exception: If configuration file is invalid.
+    Args:
+        json_config_file: JSON configuration file to parse.
+
+    Returns:
+        Configuration parsed.
+
+    Raises:
+        ValueError: If configuration file is invalid.
     """
     logger.info("Parse JSON configuration from %s", json_config_file)
 
     try:
-        with open(json_config_file, encoding="utf-8") as json_config:
+        with pathlib.Path(json_config_file).open(
+            encoding="utf-8",
+        ) as json_config:
             return json.load(json_config)
     except json.JSONDecodeError as error:
-        raise ValueError("Failed to parse JSON configuration") from error
+        msg = "Failed to parse JSON configuration"
+        raise ValueError(msg) from error
 
 
 def load_global_config(config_file: str) -> GlobalConfig:
-    """
-    Loads the configuration file (JSON or YAML) and the secrets.
+    """Loads the configuration file (JSON or YAML) and the secrets.
 
-    :param config_file: Configuration file to parse.
-    :return: Configuration parsed.
-    :raises Exception: If configuration extension file is unknown (.json,
-    .yaml, .yml).
-    :raises ValidationError: If configuration is invalid.
+    A pydantic ``ValidationError`` is propagated if the configuration is
+    invalid.
+
+    Args:
+        config_file: Configuration file to parse.
+
+    Returns:
+        Configuration parsed.
+
+    Raises:
+        ValueError: If configuration extension file is unknown (.json,
+            .yaml, .yml).
     """
     config_type = pathlib.Path(config_file).suffix
-    if config_type in [".yaml", ".yml"]:
+    if config_type in {".yaml", ".yml"}:
         config = _parse_yaml_config(config_file)
     elif config_type == ".json":
         config = _parse_json_config(config_file)
     else:
-        raise ValueError("Unknown file extension for configuration")
+        msg = "Unknown file extension for configuration"
+        raise ValueError(msg)
     return GlobalConfig(Secrets(), Config.model_validate(config))
