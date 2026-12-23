@@ -1,12 +1,9 @@
-#! python3
-
-"""
-Client to communicate with Jira.
-"""
+# Copyright 2023-2026 Christophe Le Douarec
+"""Client to communicate with Jira."""
 
 import asyncio
 import logging
-from typing import List, Optional, Union
+from typing import ClassVar, Self
 
 from aiohttp import BasicAuth
 
@@ -17,15 +14,13 @@ logger = logging.getLogger()
 
 
 class JiraClient:
-    """
-    This class is used to interfacing Jira server.
-    """
+    """This class is used to interfacing Jira server."""
 
     #: Version of Atlassian API used
     API_VERSION: int = 3
 
     #: Standard headers
-    STANDARD_HEADERS: dict = {
+    STANDARD_HEADERS: ClassVar[dict[str, str]] = {
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
@@ -35,23 +30,28 @@ class JiraClient:
         jira_url: str,
         jira_username: str,
         jira_password: str,
-    ):
-        """
-        Constructs the Jira client.
+    ) -> None:
+        """Constructs the Jira client.
 
-        :param jira_url: URL to connect to Jira.
-        :param jira_username: Username to connect to Jira.
-        :param jira_password: Password to connect to Jira.
-        :raises Exception: If Jira credentials or URL are empty.
+        Args:
+            jira_url: URL to connect to Jira.
+            jira_username: Username to connect to Jira.
+            jira_password: Password to connect to Jira.
+
+        Raises:
+            ValueError: If Jira credentials or URL are empty.
         """
         logger.debug("Create Jira client")
 
         if not jira_url:
-            raise ValueError("Jira URL is invalid")
+            msg = "Jira URL is invalid"
+            raise ValueError(msg)
         if not jira_username:
-            raise ValueError("Jira username is invalid")
+            msg = "Jira username is invalid"
+            raise ValueError(msg)
         if not jira_password:
-            raise ValueError("Jira password is invalid")
+            msg = "Jira password is invalid"
+            raise ValueError(msg)
 
         self._http_client: HttpClient = HttpClient(
             jira_url.rstrip("/") + f"/rest/api/{self.API_VERSION}/",
@@ -60,29 +60,36 @@ class JiraClient:
 
         logger.debug("Jira client created")
 
-    async def __aenter__(self):
-        """
-        Create session to send requests.
+    async def __aenter__(self) -> Self:
+        """Create session to send requests.
+
+        Returns:
+            The client itself, with an open session.
         """
         await self._http_client.__aenter__()
         return self
 
-    async def __aexit__(self, *err):
-        """
-        Close session.
-        """
+    async def __aexit__(self, *err: object) -> None:
+        """Close session."""
         await self._http_client.__aexit__(*err)
 
     async def _get_paginated(
-        self, suffix_url: str, headers: dict, query: dict, result_field: str
-    ):
-        """
-        Send a GET request and aggregated the response.
+        self,
+        suffix_url: str,
+        headers: dict,
+        query: dict,
+        result_field: str,
+    ) -> list:
+        """Send a GET request and aggregated the response.
 
-        :param suffix_url: Last part of the URL contains the request.
-        :param headers: Header for the request.
-        :param query: Query of the request.
-        :return: Response.
+        Args:
+            suffix_url: Last part of the URL contains the request.
+            headers: Header for the request.
+            query: Query of the request.
+            result_field: Field of the response holding the results.
+
+        Returns:
+            Response.
         """
         responses = []
         while True:
@@ -96,14 +103,18 @@ class JiraClient:
         return responses
 
     async def ticket(
-        self, key: str, fields: Optional[Union[List[str], str]] = None
+        self,
+        key: str,
+        fields: list[str] | str | None = None,
     ) -> dict:
-        """
-        Get ticket information from a given `key`.
+        """Get ticket information from a given `key`.
 
-        :param key: Key of the ticket.
-        :param fields: list of fields, for example: ['priority', 'summary']
-        :return: Ticket information.
+        Args:
+            key: Key of the ticket.
+            fields: list of fields, for example: ['priority', 'summary']
+
+        Returns:
+            Ticket information.
         """
         if fields is None:
             fields = "*all"
@@ -112,31 +123,42 @@ class JiraClient:
             "fields": fields,
         }
         return await self._http_client.get(
-            f"issue/{key}", self.STANDARD_HEADERS, query
+            f"issue/{key}",
+            self.STANDARD_HEADERS,
+            query,
         )
 
-    async def validate_jql(self, jql: str):
-        """
-        Validate `jql` request.
+    async def validate_jql(self, jql: str) -> None:
+        """Validate `jql` request.
 
-        :param jql: JQL request to validate.
+        Args:
+            jql: JQL request to validate.
+
+        Raises:
+            ValueError: If the JQL request is invalid.
         """
         query = {"queries": [jql]}
         response = await self._http_client.post(
-            "jql/parse", self.STANDARD_HEADERS, query
+            "jql/parse",
+            self.STANDARD_HEADERS,
+            query,
         )
         if "errors" in response["queries"][0]:
             raise ValueError(response["queries"][0]["errors"][0])
 
     async def tickets_from_jql(
-        self, jql: str, fields: Optional[Union[List[str], str]] = None
+        self,
+        jql: str,
+        fields: list[str] | str | None = None,
     ) -> list:
-        """
-        Get tickets from a `jql` request.
+        """Get tickets from a `jql` request.
 
-        :param jql: JQL request to find tickets.
-        :param fields: list of fields, for example: ['priority', 'summary']
-        :return: Tickets list found.
+        Args:
+            jql: JQL request to find tickets.
+            fields: list of fields, for example: ['priority', 'summary']
+
+        Returns:
+            Tickets list found.
         """
         if fields is None:
             fields = "*all"
@@ -148,30 +170,40 @@ class JiraClient:
             "maxResults": 100,
         }
         return await self._get_paginated(
-            "search", self.STANDARD_HEADERS, query, "issues"
+            "search",
+            self.STANDARD_HEADERS,
+            query,
+            "issues",
         )
 
     async def changelogs(self, key: str) -> list:
-        """
-        Get all changelogs of a given ticket.
+        """Get all changelogs of a given ticket.
 
-        :param key: Key of the ticket.
-        :return: Changelogs list.
+        Args:
+            key: Key of the ticket.
+
+        Returns:
+            Changelogs list.
         """
         query = {
             "startAt": 0,
             "maxResults": 100,
         }
         return await self._get_paginated(
-            f"issue/{key}/changelog", self.STANDARD_HEADERS, query, "values"
+            f"issue/{key}/changelog",
+            self.STANDARD_HEADERS,
+            query,
+            "values",
         )
 
-    async def changelogs_from_tickets(self, tickets: list):
-        """
-        Get changelogs information from a list of `tickets`.
+    async def changelogs_from_tickets(self, tickets: list) -> list:
+        """Get changelogs information from a list of `tickets`.
 
-        :param tickets: List of tickets.
-        :return: List of changelogs information.
+        Args:
+            tickets: List of tickets.
+
+        Returns:
+            List of changelogs information.
         """
         tasks = []
         for ticket in tickets:
@@ -181,38 +213,45 @@ class JiraClient:
         return await asyncio.gather(*tasks)
 
     async def parents_from_tickets(self, tickets: list) -> list:
-        """
-        Get parents information from a list of `tickets`.
+        """Get parents information from a list of `tickets`.
 
-        :param tickets: List of tickets.
-        :return: List of parents information.
+        Args:
+            tickets: List of tickets.
+
+        Returns:
+            List of parents information.
         """
         tasks = []
         for ticket in tickets:
             if ticket["fields"].get("parent"):
                 task = asyncio.create_task(
-                    self.ticket(ticket["fields"]["parent"]["key"])
+                    self.ticket(ticket["fields"]["parent"]["key"]),
                 )
                 tasks.append(task)
 
         return await asyncio.gather(*tasks)
 
     async def versions(self, key: str) -> list:
-        """
-        Get all versions of a given project ordered by ranking.
+        """Get all versions of a given project ordered by ranking.
 
-        :param key: Key of the project.
-        :return: Versions list.
+        Args:
+            key: Key of the project.
+
+        Returns:
+            Versions list.
         """
         query = {"startAt": 0, "maxResults": 100, "orderBy": "-sequence"}
         return await self._get_paginated(
-            f"project/{key}/version", self.STANDARD_HEADERS, query, "values"
+            f"project/{key}/version",
+            self.STANDARD_HEADERS,
+            query,
+            "values",
         )
 
-    async def fields_information(self):
-        """
-        Get all fields information like id and associated display name.
+    async def fields_information(self) -> list:
+        """Get all fields information like id and associated display name.
 
-        :return: List of fields information.
+        Returns:
+            List of fields information.
         """
         return await self._http_client.get("field", self.STANDARD_HEADERS)
