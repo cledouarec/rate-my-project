@@ -29,7 +29,10 @@ dependencies = [
     "dash-bootstrap-templates>=1.3.0,<2",
     "inflection>=0.5.1,<0.6",
     "jinja2>=3.1.4,<4",
-    "kaleido==0.2.1",
+    # kaleido 0.2.1 hangs on Windows when exporting images, 0.1.0.post1 is
+    # the Windows-only release that works there.
+    "kaleido==0.2.1; sys_platform != 'win32'",
+    "kaleido==0.1.0.post1; sys_platform == 'win32'",
     "pandas>=2.2.3,<4",
     "plotly>=5.24.1,<6",
     "pydantic>=2.10.3,<3",
