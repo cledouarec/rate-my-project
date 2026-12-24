@@ -226,6 +226,36 @@ metrics:
 | metrics      |    ✅     | Main configuration node for metrics.                   |
 | \<metric\>   |    ✅     | List of metric name. At least one metric is mandatory  |
 
+A metric name is first looked up in the built-in metrics (`status`). If no
+built-in metric has this name, it is loaded from a `metrics` package which must
+be importable from the Python path, for example by adding its parent directory
+to `PYTHONPATH`, or by running `python -m rate_my_project` from this parent
+directory. Each metric is a module of this package defining a class which
+inherits from `rate_my_project.metric.Metric` and implements
+`compute_dashboard` and `compute_report`.
+
+```
+metrics/
+├── __init__.py
+└── my_metric.py
+```
+
+```python
+from rate_my_project.metric import Metric
+
+
+class MyMetric(Metric):
+    def compute_dashboard(self, data): ...
+
+    def compute_report(self, data): ...
+```
+
+```yaml
+metrics:
+  - status
+  - my_metric
+```
+
 ### Fields configuration
 
 The `fields` node will configure the field name to use since it could be custom
