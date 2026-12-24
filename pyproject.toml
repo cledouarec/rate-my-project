@@ -1,6 +1,6 @@
 [project]
 name = "rate-my-project"
-version = "1.2.0"
+version = "1.2.1"
 description = "Swiss knife tool for analyzing project efficiency"
 authors = [
     { name = "Christophe Le Douarec", email = "ledouarec@gmail.com" },

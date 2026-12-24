@@ -1,3 +1,13 @@
+## 1.2.1 (2026-12-24)
+
+### Fix
+
+- use kaleido 0.1.0.post1 on Windows
+
+### Refactor
+
+- move the package under src/
+
 ## 1.2.0 (2024-01-31)
 
 ### Feat
