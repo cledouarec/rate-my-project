@@ -303,13 +303,26 @@ class Metrics:
     def _load_metric(metric: str) -> Metric | None:
         """Load one metric as plugin.
 
+        The metric is looked up in the built-in metrics first, then in a
+        user-provided `metrics` package importable from `sys.path`.
+
         Args:
             metric: Name of the metric to load.
 
         Returns:
             Metric loaded, or None if the module has no metric class.
+
+        Raises:
+            ModuleNotFoundError: If the metric module or one of its
+                dependencies cannot be found.
         """
-        metric_module = importlib.import_module(f"metrics.{metric}")
+        builtin_name = f"{__package__}.metrics.{metric}"
+        try:
+            metric_module = importlib.import_module(builtin_name)
+        except ModuleNotFoundError as error:
+            if error.name != builtin_name:
+                raise
+            metric_module = importlib.import_module(f"metrics.{metric}")
         metric_class = None
         for obj in metric_module.__dict__.values():
             if isinstance(obj, type) and Metric in obj.__bases__:
