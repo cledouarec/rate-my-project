@@ -131,6 +131,17 @@ This mode can be started by executing the following command :
 rate_my_project report my_config.yaml
 ```
 
+The report exports its charts as images with
+[Kaleido](https://github.com/plotly/Kaleido), which drives a Chrome or
+Chromium browser. If none is installed, download one with:
+```shell
+plotly_get_chrome
+```
+or, when the tool is installed with uv:
+```shell
+uv tool run --from rate-my-project plotly_get_chrome
+```
+
 ## Configuration
 
 The configuration file support 2 formats :
