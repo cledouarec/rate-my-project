@@ -1,3 +1,9 @@
+## 1.2.2 (2026-12-24)
+
+### Fix
+
+- load built-in metrics from the installed package
+
 ## 1.2.1 (2026-12-24)
 
 ### Fix
